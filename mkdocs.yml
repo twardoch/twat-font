@@ -1,5 +1,4 @@
 # this_file: mkdocs.yml
-
 site_name: Font Organizer
 site_description: Modern font organization tool for managing and curating font collections
 site_url: https://github.com/twardoch/twat-font
@@ -7,7 +6,6 @@ repo_url: https://github.com/twardoch/twat-font
 repo_name: twardoch/twat-font
 docs_dir: src_docs
 site_dir: docs
-
 theme:
   name: material
   palette:
@@ -38,7 +36,6 @@ theme:
     - search.highlight
     - content.code.copy
     - content.code.annotate
-
 plugins:
   - search
   - mkdocstrings:
@@ -55,7 +52,6 @@ plugins:
             group_by_category: true
             merge_init_into_class: true
             show_submodules: false
-
 markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
@@ -72,7 +68,6 @@ markdown_extensions:
       permalink: true
   - attr_list
   - md_in_html
-
 nav:
   - Home: index.md
   - Getting Started:
@@ -94,7 +89,6 @@ nav:
       - Testing: development/testing.md
       - Architecture: development/architecture.md
   - Changelog: changelog.md
-
 extra:
   social:
     - icon: fontawesome/brands/github

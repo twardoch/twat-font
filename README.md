@@ -66,6 +66,7 @@ font-organizer --help
 ```
 
 Available commands:
+
 - `scan` - Scan directories for font files
 - `organize` - Organize fonts using various criteria
 - `analyze` - Analyze font collections and generate reports
@@ -217,10 +218,10 @@ Full documentation is available at [https://twardoch.github.io/font-organizer/](
 Contributions are welcome! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
 
 1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+1. Create your feature branch (`git checkout -b feature/amazing-feature`)
+1. Commit your changes (`git commit -m 'Add amazing feature'`)
+1. Push to the branch (`git push origin feature/amazing-feature`)
+1. Open a Pull Request
 
 ## 📄 License
 
