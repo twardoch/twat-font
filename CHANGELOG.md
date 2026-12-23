@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Python 3.12 or newer is required.
+- `CHANGELOG.md` history corrected (earlier entries came from `twat-video`).
 - `twat font` runs the same CLI as `twat-font`.
 - `convert` and `subset` pick WOFF/WOFF2 from the output extension and refuse to replace
   an existing file without `--overwrite`; `save_config` needs `overwrite=True`.
@@ -29,17 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `woff2` extra.
-
-
-### Changed
-
-- Fixed `cli.py` to use `LegacyConfig` (generic `name`/`value`/`options` API) instead of the
-  font-specific `core.Config`, resolving a `TypeError` in the `process` and `config` CLI commands.
-- Fixed `tests/test_font_organizer.py` to import `LegacyConfig as Config` so that tests for
-  the legacy `process_data` workflow continue to pass after `core.Config` was promoted to the
-  primary `Config` export.
-- Updated `CHANGELOG.md` with accurate project history (previous content was erroneously
-  copied from the `twat-video` project).
 
 ## [v0.1.0] - 2025-06-01
 
