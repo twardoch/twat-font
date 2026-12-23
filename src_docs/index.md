@@ -1,39 +1,56 @@
-# Font Organizer
+---
+this_file: src_docs/index.md
+---
 
-A modern Python-based font organization tool for managing and curating font collections.
+# twat-font
 
-## Features
+Inspect, convert and subset font files. A plugin for the
+[twat](https://pypi.org/project/twat/) ecosystem, built on
+[fontTools](https://github.com/fonttools/fonttools).
 
-- 🔍 **Smart Font Detection** - Automatically discover fonts across your system
-- 📁 **Intelligent Organization** - Sort and categorize fonts by various criteria
-- 🔤 **Font Subsetting** - Extract specific character sets from fonts
-- 📊 **Analysis Tools** - Examine font metrics and properties
-- 🚀 **High Performance** - Efficient processing of large font collections
+Requires Python 3.12 or newer.
 
-## Quick Start
+## Installation
 
 ```bash
-# Install via pip
-pip install font-organizer
-
-# Basic usage
-font-organizer organize ~/Fonts
+pip install twat-font             # TTF, OTF, WOFF
+pip install "twat-font[woff2]"    # adds brotli for WOFF2
 ```
 
-## Why Font Organizer?
+## Command line
 
-Managing large font collections can be challenging. Font Organizer helps you:
+```bash
+twat-font version
+twat-font info font.ttf
+twat-font convert font.ttf font.woff2
+twat-font subset font.ttf small.woff --text "Hello"
+twat-font subset font.ttf small.ttf --unicodes 0041,0042
+twat-font subset font.ttf small.ttf --glyphs "A B C"
+```
 
-- **Eliminate duplicates** - Find and remove duplicate font files
-- **Organize by metadata** - Sort fonts by family, style, weight, etc.
-- **Create subsets** - Extract only the characters you need
-- **Analyze collections** - Get insights into your font library
-- **Automate workflows** - Batch process fonts with custom rules
+`twat font ...` and `python -m twat_font ...` run the same commands.
+`twat-font-version`, `twat-font-info`, `twat-font-convert` and
+`twat-font-subset` are shortcuts.
 
-## Getting Started
+The output extension picks the web format: `.woff` and `.woff2` produce those
+formats, anything else produces a plain sfnt. `convert` also takes `--flavor`.
+An existing output file is never replaced unless you pass `--overwrite`.
 
-Check out our [Installation Guide](getting-started/installation.md) to get started, or jump straight to the [Quick Start](getting-started/quickstart.md) tutorial.
+## Python API
 
-## Contributing
+Scanning, analysis and duplicate detection are available from Python only.
 
-Font Organizer is open source and we welcome contributions! See our [Contributing Guide](development/contributing.md) for details.
+```python
+from twat_font import FontInfo, FontManager
+
+print(FontInfo("font.ttf").get_info_dict())
+
+manager = FontManager()
+fonts = manager.scan_directory("fonts", recursive=True)
+report = manager.analyze_fonts(fonts)
+duplicates = manager.find_duplicates(fonts)
+system_fonts = manager.scan_system_fonts()
+```
+
+`load_config` and `save_config` read and write YAML or JSON settings;
+`save_config` needs `overwrite=True` to replace a file.

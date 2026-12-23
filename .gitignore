@@ -316,3 +316,14 @@ _private
 VERSION.txt
 ruvector.db
 dist/
+
+# Agent debris
+/.specstory/
+/.cursor/
+/.cursorrules
+/.sisyphus/
+/.omc/
+/CLEANUP.txt
+/REPO_CONTENT.txt
+/llms.txt
+*.log

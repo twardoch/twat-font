@@ -191,13 +191,14 @@ def load_config(path: str | Path | None = None) -> Config:
         raise InvalidConfigError(msg)
 
 
-def save_config(config: Config, path: str | Path | None = None) -> None:
+def save_config(config: Config, path: str | Path | None = None, *, overwrite: bool = False) -> None:
     """
     Save configuration to file.
 
     Args:
         config: Configuration object to save.
         path: Path to save configuration. If None, uses default location.
+        overwrite: Replace an existing file.
 
     Raises:
         InvalidConfigError: If configuration cannot be saved.
@@ -206,6 +207,13 @@ def save_config(config: Config, path: str | Path | None = None) -> None:
         path = get_config_path()
     else:
         path = Path(path)
+
+    if path.suffix not in (".yaml", ".yml", ".json"):
+        msg = f"Unsupported config format: {path.suffix}"
+        raise InvalidConfigError(msg)
+    if path.exists() and not overwrite:
+        msg = f"{path} exists; pass overwrite=True to replace it"
+        raise InvalidConfigError(msg)
 
     # Validate before saving
     config.validate()
@@ -219,11 +227,8 @@ def save_config(config: Config, path: str | Path | None = None) -> None:
         with open(path, "w") as f:
             if path.suffix in [".yaml", ".yml"]:
                 yaml.dump(data, f, default_flow_style=False, sort_keys=False)
-            elif path.suffix == ".json":
-                json.dump(data, f, indent=2)
             else:
-                msg = f"Unsupported config format: {path.suffix}"
-                raise InvalidConfigError(msg)
+                json.dump(data, f, indent=2)
 
         logger.debug(f"Saved configuration to {path}")
 

@@ -3,7 +3,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import fire
+
+_WEB_FLAVORS = {".woff": "woff", ".woff2": "woff2"}
 
 
 def _version() -> str:
@@ -19,12 +23,31 @@ def _info(font_path: str) -> dict:
     Args:
         font_path: Path to a .ttf/.otf/.woff/.woff2 font file.
     """
-    from pathlib import Path
-
     from twat_font.core.font_info import FontInfo
 
     info = FontInfo(Path(font_path).expanduser().resolve())
     return info.get_info_dict()
+
+
+def _prepare(font_path: str, output: str, flavor: str | None, overwrite: bool) -> tuple[Path, Path, str | None]:
+    """Resolve paths and the target flavor, refusing to clobber or to fail halfway.
+
+    Returns:
+        Source path, destination path and flavor (``None`` means plain sfnt).
+    """
+    src = Path(font_path).expanduser().resolve()
+    dst = Path(output).expanduser().resolve()
+    if dst.exists() and not overwrite:
+        msg = f"{dst} exists; pass --overwrite to replace it"
+        raise FileExistsError(msg)
+    flavor = flavor or _WEB_FLAVORS.get(dst.suffix.lower())
+    if "woff2" in (flavor, src.suffix.lower().lstrip(".")):
+        from fontTools.ttLib import woff2
+
+        if not woff2.haveBrotli:
+            msg = "WOFF2 needs brotli: pip install 'twat-font[woff2]'"
+            raise RuntimeError(msg)
+    return src, dst, flavor
 
 
 def _convert(
@@ -32,23 +55,21 @@ def _convert(
     output: str,
     *,
     flavor: str | None = None,
+    overwrite: bool = False,
 ) -> str:
     """Convert a font file to another format using fontTools.
 
     Args:
         font_path: Path to the source font file.
-        output: Destination path (extension determines target format).
+        output: Destination path; a .woff or .woff2 extension selects that format.
         flavor: Optional woff/woff2 flavor override.
+        overwrite: Replace OUTPUT if it already exists.
     """
-    from pathlib import Path
-
     from fontTools.ttLib import TTFont
 
-    src = Path(font_path).expanduser().resolve()
-    dst = Path(output).expanduser().resolve()
+    src, dst, flavor = _prepare(font_path, output, flavor, overwrite)
     font = TTFont(src, recalcBBoxes=False)
-    if flavor:
-        font.flavor = flavor
+    font.flavor = flavor
     font.save(str(dst))
     return str(dst)
 
@@ -60,6 +81,7 @@ def _subset(
     text: str = "",
     unicodes: str = "",
     glyphs: str = "",
+    overwrite: bool = False,
 ) -> str:
     """Subset a font to the given characters/unicodes/glyphs via fontTools.
 
@@ -69,15 +91,15 @@ def _subset(
         text: Characters to keep (e.g. "Hello world").
         unicodes: Comma-separated hex codepoints (e.g. "0041,0042").
         glyphs: Space-separated glyph names (e.g. "A B C").
+        overwrite: Replace OUTPUT if it already exists.
     """
-    from pathlib import Path
-
     from fontTools import subset as ft_subset
 
-    src = Path(font_path).expanduser().resolve()
-    dst = Path(output).expanduser().resolve()
+    src, dst, flavor = _prepare(font_path, output, None, overwrite)
 
     args = [str(src), f"--output-file={dst}"]
+    if flavor:
+        args.append(f"--flavor={flavor}")
     if text:
         args.append(f"--text={text}")
     if unicodes:

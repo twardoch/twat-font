@@ -1,8 +1,8 @@
+# this_file: src/twat_font/__init__.py
 """twat-font: Font organization and management."""
 
 from .__version__ import __version__
 
-from twat_font.font_organizer import Config as LegacyConfig, main as _legacy_main, process_data
 from twat_font.core import (
     Config,
     FontInfo,
@@ -18,13 +18,12 @@ from twat_font.core import (
     save_config,
 )
 
-try:
-    from twat_font.cli import main
-except ImportError:
 
-    def main() -> None:
-        """CLI entry point for the twat font plugin."""
-        _legacy_main()
+def main() -> None:
+    """Entry point for ``twat font``: run the same CLI as ``twat-font``."""
+    from twat_font.__main__ import main as cli_main
+
+    cli_main()
 
 
 __all__ = [
@@ -38,10 +37,8 @@ __all__ = [
     "FontStyle",
     "FontWeight",
     "InvalidConfigError",
-    "LegacyConfig",
     "__version__",
     "load_config",
     "main",
-    "process_data",
     "save_config",
 ]

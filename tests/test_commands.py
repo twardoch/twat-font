@@ -1,0 +1,101 @@
+# this_file: tests/test_commands.py
+"""The twat-font CLI commands, run on a tiny generated font."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont, woff2
+
+import twat_font
+from twat_font import __main__ as cli
+
+needs_brotli = pytest.mark.skipif(not woff2.haveBrotli, reason="brotli is not installed (woff2 extra)")
+
+
+@pytest.fixture
+def font_path(tmp_path: Path) -> Path:
+    """Build a two-glyph TrueType font covering 'A' and 'B'."""
+    names = [".notdef", "A", "B"]
+    builder = FontBuilder(1000, isTTF=True)
+    builder.setupGlyphOrder(names)
+    builder.setupCharacterMap({65: "A", 66: "B"})
+    empty = TTGlyphPen(None).glyph()
+    builder.setupGlyf(dict.fromkeys(names, empty))
+    builder.setupHorizontalMetrics(dict.fromkeys(names, (500, 0)))
+    builder.setupHorizontalHeader(ascent=800, descent=-200)
+    builder.setupNameTable({"familyName": "Tiny", "styleName": "Regular"})
+    builder.setupOS2()
+    builder.setupPost()
+    path = tmp_path / "tiny.ttf"
+    builder.save(path)
+    return path
+
+
+def test_info_when_font_exists_then_reports_family(font_path: Path) -> None:
+    assert "Tiny" in str(cli._info(str(font_path)))
+
+
+def test_convert_when_output_is_woff_then_writes_woff_and_back(font_path: Path, tmp_path: Path) -> None:
+    web = cli._convert(str(font_path), str(tmp_path / "out.woff"))
+    assert TTFont(web).flavor == "woff"
+
+    plain = cli._convert(web, str(tmp_path / "back.ttf"))
+    assert TTFont(plain).flavor is None
+
+
+@needs_brotli
+def test_convert_when_output_is_woff2_then_writes_woff2(font_path: Path, tmp_path: Path) -> None:
+    assert TTFont(cli._convert(str(font_path), str(tmp_path / "out.woff2"))).flavor == "woff2"
+
+
+def test_convert_when_brotli_is_missing_then_names_the_extra(
+    font_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(woff2, "haveBrotli", False)
+
+    with pytest.raises(RuntimeError, match=r"twat-font\[woff2\]"):
+        cli._convert(str(font_path), str(tmp_path / "out.woff2"))
+
+
+@pytest.mark.parametrize("command", [cli._convert, cli._subset])
+def test_command_when_output_exists_then_refuses_without_overwrite(command, font_path: Path, tmp_path: Path) -> None:
+    output = tmp_path / "out.ttf"
+    output.write_bytes(b"keep me")
+
+    with pytest.raises(FileExistsError):
+        command(str(font_path), str(output))
+    assert output.read_bytes() == b"keep me"
+
+    command(str(font_path), str(output), overwrite=True)
+    assert "glyf" in TTFont(output)
+
+
+def test_subset_when_text_given_then_drops_other_characters(font_path: Path, tmp_path: Path) -> None:
+    output = cli._subset(str(font_path), str(tmp_path / "a.woff"), text="A")
+    font = TTFont(output)
+
+    assert font.flavor == "woff"
+    assert font.getBestCmap() == {65: "A"}
+
+
+def test_main_when_called_by_the_twat_host_then_runs_the_cli(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("sys.argv", ["twat font", "version"])
+
+    twat_font.main()
+
+    assert twat_font.__version__ in capsys.readouterr().out
+
+
+def test_save_config_when_file_exists_then_refuses_without_overwrite(tmp_path: Path) -> None:
+    path = tmp_path / "config.yaml"
+    twat_font.save_config(twat_font.Config(), path)
+
+    with pytest.raises(twat_font.InvalidConfigError):
+        twat_font.save_config(twat_font.Config(), path)
+    twat_font.save_config(twat_font.Config(), path, overwrite=True)

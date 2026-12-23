@@ -9,7 +9,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0]
+
+### Removed
+
+- The template `process_data` layer: `font_organizer.py`, the Click CLI in `cli.py`
+  (`process`, `demo`, `config` commands), `LegacyConfig` and their tests.
+- Unused dependencies `click`, `rich`, `pathlib` and `typing-extensions`; the broken
+  `binary`, `fs` extras; `INSTALL.md`, `DEVELOPMENT.md` (copied from another project)
+  and `WORK.md`.
+
+### Changed
+
+- Python 3.12 or newer is required.
+- `twat font` runs the same CLI as `twat-font`.
+- `convert` and `subset` pick WOFF/WOFF2 from the output extension and refuse to replace
+  an existing file without `--overwrite`; `save_config` needs `overwrite=True`.
+
+### Added
+
+- `woff2` extra.
+
 
 ### Changed
 
