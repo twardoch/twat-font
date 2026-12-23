@@ -53,9 +53,9 @@ email = "adam+github@twardoch.com"
 
 
 [project.urls]
-Documentation = "https://github.com/twardoch/twat_font#readme"
-Issues = "https://github.com/twardoch/twat_font/issues"
-Source = "https://github.com/twardoch/twat_font"
+Documentation = "https://github.com/twardoch/twat-font#readme"
+Issues = "https://github.com/twardoch/twat-font/issues"
+Source = "https://github.com/twardoch/twat-font"
 
 [project.scripts]
 twat-font = "twat_font.__main__:main"

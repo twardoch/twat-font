@@ -146,11 +146,12 @@ class TestFontManager:
     def test_get_system_font_dirs_macos(self, manager):
         """Test getting system font directories on macOS."""
         with patch("platform.system", return_value="Darwin"):
-            dirs = manager.get_system_font_dirs()
+            with patch("twat_font.core.font_manager.Path.exists", return_value=True):
+                dirs = manager.get_system_font_dirs()
 
-            # Should include standard macOS font directories
-            dir_paths = [str(d) for d in dirs]
-            assert any("/Library/Fonts" in p for p in dir_paths)
+                # Should include standard macOS font directories
+                dir_paths = [str(d) for d in dirs]
+                assert any("/Library/Fonts" in p for p in dir_paths)
 
     def test_get_system_font_dirs_windows(self, manager):
         """Test getting system font directories on Windows."""
