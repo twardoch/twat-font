@@ -140,7 +140,7 @@ class TestFontManager:
                 dirs = manager.get_system_font_dirs()
 
                 # Should include standard Linux font directories
-                dir_paths = [str(d) for d in dirs]
+                dir_paths = [d.as_posix() for d in dirs]
                 assert any("/usr/share/fonts" in p for p in dir_paths)
 
     def test_get_system_font_dirs_macos(self, manager):
@@ -150,7 +150,7 @@ class TestFontManager:
                 dirs = manager.get_system_font_dirs()
 
                 # Should include standard macOS font directories
-                dir_paths = [str(d) for d in dirs]
+                dir_paths = [d.as_posix() for d in dirs]
                 assert any("/Library/Fonts" in p for p in dir_paths)
 
     def test_get_system_font_dirs_windows(self, manager):
