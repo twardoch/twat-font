@@ -35,18 +35,20 @@ def _prepare(font_path: str, output: str, flavor: str | None, overwrite: bool) -
     Returns:
         Source path, destination path and flavor (``None`` means plain sfnt).
     """
+    from twat_font.core.font_info import require_brotli
+
     src = Path(font_path).expanduser().resolve()
     dst = Path(output).expanduser().resolve()
-    if dst.exists() and not overwrite:
-        msg = f"{dst} exists; pass --overwrite to replace it"
-        raise FileExistsError(msg)
+    if dst.exists():
+        if src.samefile(dst):
+            msg = f"{dst} is the input font"
+            raise FileExistsError(msg)
+        if overwrite is not True:
+            msg = f"{dst} exists; pass --overwrite to replace it"
+            raise FileExistsError(msg)
     flavor = flavor or _WEB_FLAVORS.get(dst.suffix.lower())
-    if "woff2" in (flavor, src.suffix.lower().lstrip(".")):
-        from fontTools.ttLib import woff2
-
-        if not woff2.haveBrotli:
-            msg = "WOFF2 needs brotli: pip install 'twat-font[woff2]'"
-            raise RuntimeError(msg)
+    if flavor == "woff2" or src.suffix.lower() == ".woff2":
+        require_brotli()
     return src, dst, flavor
 
 

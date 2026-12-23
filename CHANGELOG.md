@@ -9,7 +9,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
 ## [3.0.0]
+
+### Fixed
+
+- `convert` and `subset` reject input aliases and require explicit overwrite permission for existing files.
+- `info` reports the missing WOFF2 extra. Installation instructions explain when to install the host.
+- Restored Fire help and version tests, corrected CI package paths and retired the binary build job.
 
 ### Removed
 

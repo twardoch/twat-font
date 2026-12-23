@@ -99,3 +99,37 @@ def test_save_config_when_file_exists_then_refuses_without_overwrite(tmp_path: P
     with pytest.raises(twat_font.InvalidConfigError):
         twat_font.save_config(twat_font.Config(), path)
     twat_font.save_config(twat_font.Config(), path, overwrite=True)
+
+
+@pytest.mark.parametrize("command", ["convert", "subset"])
+@pytest.mark.parametrize("target", ["source", "hardlink", "symlink", "existing"])
+def test_fire_when_overwrite_is_unsafe_then_preserves_files(
+    command: str, target: str, font_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    output = font_path.with_name("out.ttf")
+    flag = "--overwrite"
+    if target == "source":
+        output = font_path
+    elif target == "hardlink":
+        output.hardlink_to(font_path)
+    elif target == "symlink":
+        output.symlink_to(font_path)
+    else:
+        output.write_bytes(b"keep me")
+        flag = "--overwrite=false"
+
+    original = font_path.read_bytes()
+    previous = output.read_bytes()
+    monkeypatch.setattr("sys.argv", ["twat-font", command, str(font_path), str(output), flag])
+    with pytest.raises(FileExistsError):
+        cli.main()
+    assert font_path.read_bytes() == original
+    assert output.read_bytes() == previous
+
+
+def test_info_when_brotli_is_missing_then_names_the_extra(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    font = tmp_path / "tiny.woff2"
+    font.write_bytes(b"wOF2")
+    monkeypatch.setattr(woff2, "haveBrotli", False)
+    with pytest.raises(RuntimeError, match=r"twat-font\[woff2\]"):
+        cli._info(str(font))

@@ -20,6 +20,15 @@ from loguru import logger
 from .exceptions import FontNotFoundError, FontParseError
 
 
+def require_brotli() -> None:
+    """Explain how to enable WOFF2 before fontTools tries to read or write it."""
+    from fontTools.ttLib import woff2
+
+    if not woff2.haveBrotli:
+        msg = "WOFF2 needs brotli: pip install 'twat-font[woff2]'"
+        raise RuntimeError(msg)
+
+
 class FontStyle(Enum):
     """Font style enumeration."""
 
@@ -144,6 +153,9 @@ class FontInfo:
 
         if not self.path.exists():
             raise FontNotFoundError(str(self.path))
+
+        if self.path.suffix.lower() == ".woff2":
+            require_brotli()
 
         self._font: TTFont | None = None
         self._metadata: FontMetadata | None = None

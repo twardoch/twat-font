@@ -17,6 +17,9 @@ pip install twat-font             # TTF, OTF, WOFF
 pip install "twat-font[woff2]"    # adds brotli for WOFF2
 ```
 
+To use `twat font`, install the host separately with `pip install twat`.
+Neither `twat-font` nor `twat-font[all]` installs the host.
+
 ## Command line
 
 ```bash
@@ -35,6 +38,7 @@ twat-font subset font.ttf small.ttf --glyphs "A B C"
 The output extension picks the web format: `.woff` and `.woff2` produce those
 formats, anything else produces a plain sfnt. `convert` also takes `--flavor`.
 An existing output file is never replaced unless you pass `--overwrite`.
+The input font cannot be the output, even through a symbolic or hard link.
 
 ## Python API
 
