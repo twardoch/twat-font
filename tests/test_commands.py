@@ -133,3 +133,21 @@ def test_info_when_brotli_is_missing_then_names_the_extra(tmp_path: Path, monkey
     monkeypatch.setattr(woff2, "haveBrotli", False)
     with pytest.raises(RuntimeError, match=r"twat-font\[woff2\]"):
         cli._info(str(font))
+
+
+def test_woff_when_named_woff2_then_reads_without_brotli(font_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(woff2, "haveBrotli", False)
+    web = cli._convert(str(font_path), str(font_path.with_suffix(".woff2")), flavor="woff")
+    assert TTFont(web).flavor == "woff"
+    assert "Tiny" in str(cli._info(web))
+    cli._convert(web, str(font_path.with_name("back.ttf")))
+
+
+@pytest.mark.parametrize("command", [cli._info, cli._convert, cli._subset])
+def test_woff2_when_named_ttf_then_names_the_extra(command, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    font = tmp_path / "tiny.ttf"
+    font.write_bytes(b"wOF2")
+    monkeypatch.setattr(woff2, "haveBrotli", False)
+    args = [] if command is cli._info else [str(tmp_path / "out.ttf")]
+    with pytest.raises(RuntimeError, match=r"twat-font\[woff2\]"):
+        command(str(font), *args)

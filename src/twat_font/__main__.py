@@ -47,8 +47,7 @@ def _prepare(font_path: str, output: str, flavor: str | None, overwrite: bool) -
             msg = f"{dst} exists; pass --overwrite to replace it"
             raise FileExistsError(msg)
     flavor = flavor or _WEB_FLAVORS.get(dst.suffix.lower())
-    if flavor == "woff2" or src.suffix.lower() == ".woff2":
-        require_brotli()
+    require_brotli(src, flavor)
     return src, dst, flavor
 
 
