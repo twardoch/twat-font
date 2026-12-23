@@ -17,8 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `convert` and `subset` reject input aliases and require explicit overwrite permission for existing files.
 - `info`, `convert` and `subset` check the input signature and selected output format before requiring Brotli.
-- Installation instructions explain when to install the host.
-- Restored Fire help and version tests, corrected CI package paths and retired the binary build job.
+- Restored help and version tests, corrected CI package paths and retired the binary build job.
 
 ### Removed
 
@@ -32,7 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Python 3.12 or newer is required.
 - `CHANGELOG.md` history corrected (earlier entries came from `twat-video`).
-- `twat font` runs the same CLI as `twat-font`.
+- All entry points use the `twat>=3.0.0` launcher. Numeric-looking paths stay text.
+  Help runs no command. Unknown, repeated and abbreviated options fail before dispatch.
+  Use full names and `true` or `false` for explicit boolean values.
+- `convert` and `subset` stage their output through the host before publishing it.
 - `convert` and `subset` pick WOFF/WOFF2 from the output extension and refuse to replace
   an existing file without `--overwrite`; `save_config` needs `overwrite=True`.
 

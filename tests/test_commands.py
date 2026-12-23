@@ -101,9 +101,45 @@ def test_save_config_when_file_exists_then_refuses_without_overwrite(tmp_path: P
     twat_font.save_config(twat_font.Config(), path, overwrite=True)
 
 
+def test_convert_when_path_looks_numeric_then_preserves_name(font_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(font_path.parent)
+    monkeypatch.setattr("sys.argv", ["twat-font-convert", font_path.name, "2024_01", "--overwrite=false"])
+    cli.cmd_convert()
+    assert "glyf" in TTFont("2024_01")
+
+
+@pytest.mark.parametrize("flag", ["--unknown", "--help", "--overwrite=yes", "-g=A"])
+def test_plugin_when_help_or_invalid_option_then_no_write(
+    flag: str, font_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    output = font_path.with_name("out.ttf")
+    monkeypatch.setattr("sys.argv", ["twat font", "subset", str(font_path), str(output), "--text=A", flag])
+    if flag == "--help":
+        twat_font.main()
+    else:
+        with pytest.raises(SystemExit) as exc:
+            twat_font.main()
+        assert exc.value.code == 2
+    assert not output.exists()
+
+
+def test_convert_when_save_fails_then_preserves_output(font_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail_save(self: TTFont, path: str | Path) -> None:
+        Path(path).write_bytes(b"partial")
+        msg = "write failed"
+        raise OSError(msg)
+
+    monkeypatch.setattr(TTFont, "save", fail_save)
+    output = font_path.with_name("out.ttf")
+    output.write_bytes(b"original")
+    with pytest.raises(OSError, match="write failed"):
+        cli._convert(str(font_path), str(output), overwrite=True)
+    assert output.read_bytes() == b"original"
+
+
 @pytest.mark.parametrize("command", ["convert", "subset"])
 @pytest.mark.parametrize("target", ["source", "hardlink", "symlink", "existing"])
-def test_fire_when_overwrite_is_unsafe_then_preserves_files(
+def test_cli_when_overwrite_is_unsafe_then_preserves_files(
     command: str, target: str, font_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     output = font_path.with_name("out.ttf")
@@ -121,8 +157,9 @@ def test_fire_when_overwrite_is_unsafe_then_preserves_files(
     original = font_path.read_bytes()
     previous = output.read_bytes()
     monkeypatch.setattr("sys.argv", ["twat-font", command, str(font_path), str(output), flag])
-    with pytest.raises(FileExistsError):
+    with pytest.raises(SystemExit) as exc:
         cli.main()
+    assert exc.value.code == 1
     assert font_path.read_bytes() == original
     assert output.read_bytes() == previous
 

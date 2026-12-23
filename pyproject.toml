@@ -40,10 +40,10 @@ classifiers = [
 # -------------------
 # External packages required for the project to function
 dependencies = [
-  "fire>=0.7.0",               # CLI framework
   "fonttools>=4.55.5",         # Font manipulation
   "loguru>=0.7.3",             # Advanced logging
   "pyyaml>=6.0.1",             # YAML configuration support
+  "twat>=3.0.0",               # Shared host CLI and file helpers
 ]
 
 

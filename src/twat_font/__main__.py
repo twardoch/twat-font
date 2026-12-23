@@ -1,11 +1,12 @@
 # this_file: src/twat_font/__main__.py
-"""Fire CLI entry point for twat-font."""
+"""CLI entry point for twat-font."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import fire
+from twat.common.cli import run_cli
+from twat.common.files import atomic_output, check_output
 
 _WEB_FLAVORS = {".woff": "woff", ".woff2": "woff2"}
 
@@ -30,34 +31,16 @@ def _info(font_path: str) -> dict:
 
 
 def _prepare(font_path: str, output: str, flavor: str | None, overwrite: bool) -> tuple[Path, Path, str | None]:
-    """Resolve paths and the target flavor, refusing to clobber or to fail halfway.
-
-    Returns:
-        Source path, destination path and flavor (``None`` means plain sfnt).
-    """
     from twat_font.core.font_info import require_brotli
 
     src = Path(font_path).expanduser().resolve()
-    dst = Path(output).expanduser().resolve()
-    if dst.exists():
-        if src.samefile(dst):
-            msg = f"{dst} is the input font"
-            raise FileExistsError(msg)
-        if overwrite is not True:
-            msg = f"{dst} exists; pass --overwrite to replace it"
-            raise FileExistsError(msg)
+    dst = check_output(Path(output).expanduser(), src, overwrite=overwrite)
     flavor = flavor or _WEB_FLAVORS.get(dst.suffix.lower())
     require_brotli(src, flavor)
     return src, dst, flavor
 
 
-def _convert(
-    font_path: str,
-    output: str,
-    *,
-    flavor: str | None = None,
-    overwrite: bool = False,
-) -> str:
+def _convert(font_path: str, output: str, *, flavor: str | None = None, overwrite: bool = False) -> str:
     """Convert a font file to another format using fontTools.
 
     Args:
@@ -69,10 +52,13 @@ def _convert(
     from fontTools.ttLib import TTFont
 
     src, dst, flavor = _prepare(font_path, output, flavor, overwrite)
-    font = TTFont(src, recalcBBoxes=False)
-    font.flavor = flavor
-    font.save(str(dst))
-    return str(dst)
+    with atomic_output(dst, inputs=src, overwrite=overwrite) as temp, TTFont(src, recalcBBoxes=False) as font:
+        font.flavor = flavor
+        font.save(str(temp))
+        if not temp.stat().st_size:
+            msg = "Converted font is empty"
+            raise ValueError(msg)
+    return str(dst.resolve())
 
 
 def _subset(
@@ -98,51 +84,35 @@ def _subset(
 
     src, dst, flavor = _prepare(font_path, output, None, overwrite)
 
-    args = [str(src), f"--output-file={dst}"]
-    if flavor:
-        args.append(f"--flavor={flavor}")
-    if text:
-        args.append(f"--text={text}")
-    if unicodes:
-        args.append(f"--unicodes={unicodes}")
-    if glyphs:
-        args.append(f"--glyphs={glyphs}")
-
-    ft_subset.main(args)
-    return str(dst)
-
-
-COMMANDS: dict[str, object] = {
-    "version": _version,
-    "info": _info,
-    "convert": _convert,
-    "subset": _subset,
-}
+    options = {"flavor": flavor, "text": text, "unicodes": unicodes, "glyphs": glyphs}
+    args = [f"--{key}={value}" for key, value in options.items() if value]
+    with atomic_output(dst, inputs=src, overwrite=overwrite) as temp:
+        ft_subset.main([str(src), f"--output-file={temp}", *args])
+        if not temp.stat().st_size:
+            msg = "Subsetted font is empty"
+            raise ValueError(msg)
+    return str(dst.resolve())
 
 
 def main() -> None:
     """twat-font: font inspection and transformation utilities."""
-    fire.Fire(COMMANDS, name="twat-font")
+    run_cli({"version": _version, "info": _info, "convert": _convert, "subset": _subset}, name="twat-font")
 
 
 def cmd_version() -> None:
-    """twat-font version."""
-    fire.Fire(_version, name="twat-font-version")
+    run_cli(_version, name="twat-font-version")
 
 
 def cmd_info() -> None:
-    """Show font metadata."""
-    fire.Fire(_info, name="twat-font-info")
+    run_cli(_info, name="twat-font-info")
 
 
 def cmd_convert() -> None:
-    """Convert a font to another format."""
-    fire.Fire(_convert, name="twat-font-convert")
+    run_cli(_convert, name="twat-font-convert")
 
 
 def cmd_subset() -> None:
-    """Subset a font to specific characters."""
-    fire.Fire(_subset, name="twat-font-subset")
+    run_cli(_subset, name="twat-font-subset")
 
 
 if __name__ == "__main__":
